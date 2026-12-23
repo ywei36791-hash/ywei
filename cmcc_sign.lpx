@@ -1,0 +1,16 @@
+#!name=中国移动签到
+#!desc=抓包获取移动活动 CK/模板，支持自动刷新、签到与领奖
+#!author=TG@ZenMoFiShi
+#!tag=签到, 运营商
+
+[Script]
+http-request ^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/ script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=false, tag=中国移动签到-请求头
+http-request ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=true, tag=中国移动签到-SSO请求
+http-request ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=true, tag=中国移动签到-登录模板
+http-response ^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/ script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=true, tag=中国移动签到-活动响应
+http-response ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=true, tag=中国移动签到-SSO响应
+http-response ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, requires-body=true, tag=中国移动签到-登录响应
+cron "5 8 * * *" script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign.js, tag=中国移动签到
+
+[MITM]
+hostname = wx.10086.cn, client.app.coc.10086.cn
