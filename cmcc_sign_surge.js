@@ -1159,7 +1159,7 @@ if (typeof $request === "undefined" && typeof $response === "undefined") {
             var msg = cmccError(err);
             cmccLog("任务失败：" + msg);
             cmccNotifyRaw("签到异常", msg.slice(0, 160));
-        }).then(function () { $done(); }, function () { $done(); });
+        }).then(function () { $done({ title: "中国移动签到", content: "签到完成，结果见通知" }); }, function () { $done({ title: "中国移动签到", content: "签到异常，见通知" }); });
     }
 } else {
     try { cmccRewrite(); } catch (e) { cmccLog("CK 捕获失败：" + cmccError(e)); }
