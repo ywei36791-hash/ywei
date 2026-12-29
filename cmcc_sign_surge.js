@@ -1152,8 +1152,6 @@ if (typeof $request === "undefined" && typeof $response === "undefined") {
     if (!cmccSignEnabled()) {
         cmccLog("已在「净化设置」中关闭每日签到，本次跳过");
         $done();
-    } else if (!cmccSignTimeDue()) {
-        $done();
     } else {
         cmccTask().catch(function (err) {
             var msg = cmccError(err);
