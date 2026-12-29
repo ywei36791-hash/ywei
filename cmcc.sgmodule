@@ -22,6 +22,7 @@ CMCC-Pure-Settings = type=http-request,pattern="^https://h\.app\.coc\.10086\.cn/
 
 # === 每日多账号签到 ===
 CMCC-Sign-Task = type=cron,cronexp="*/5 * * * *",wake-system=true,timeout=180,script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign_surge.js
+CMCC-Sign-Manual = type=generic,timeout=180,script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign_surge.js,argument="manual=true"
 CMCC-Mark-Req = type=http-request,pattern="^https://wx\.10086\.cn/qwhdhub/api/mark/",requires-body=false,timeout=60,script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign_surge.js,argument="capture={{{capture}}}"
 CMCC-Mark-Res = type=http-response,pattern="^https://wx\.10086\.cn/qwhdhub/qwhdmark/",requires-body=false,full-header-mode=true,timeout=60,script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign_surge.js,argument="capture={{{capture}}}"
 CMCC-TokenLogin-Req = type=http-request,pattern="^https://wx\.10086\.cn/qwhdsso/appTokenLogin",requires-body=true,max-size=-1,timeout=60,script-path=https://raw.githubusercontent.com/ywei36791-hash/ywei/main/cmcc_sign_surge.js,argument="capture={{{capture}}}"

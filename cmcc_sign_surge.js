@@ -1087,6 +1087,11 @@ function cmccSignEnabled() {
 }
 
 function cmccSignTimeDue() {
+    // Manual runs (generic script entry) skip the time gate.
+    try {
+        var arg = typeof $argument === "undefined" ? "" : (typeof $argument === "object" ? JSON.stringify($argument) : String($argument));
+        if (/manual/i.test(arg)) return true;
+    } catch (e) {}
     // Cron wakes every 5 minutes; run only in the 5-minute window starting
     // at the time saved in 净化设置 (default 10:00), once per day.
     var shared = cmccReadSharedSettings();
