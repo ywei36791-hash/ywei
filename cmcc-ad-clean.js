@@ -217,6 +217,7 @@ var CM_DEFAULTS = {
   EnableAdClean: true,
   EnableSign: true,
   SignCapture: true,
+  SignTime: "10:00",
   HideTopFamily: false,
   HideTopAge: false,
   HideTopPhone: false,
@@ -286,7 +287,11 @@ var CM_CFG = (function () {
         var applied = false;
         Object.keys(CM_DEFAULTS).forEach(function (k) {
           if (k in saved) {
-            cfg[k] = saved[k] === true || saved[k] === 1 || saved[k] === "1" || saved[k] === "true";
+            if (k === "SignTime") {
+              if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved[k]))) cfg[k] = String(saved[k]);
+            } else {
+              cfg[k] = saved[k] === true || saved[k] === 1 || saved[k] === "1" || saved[k] === "true";
+            }
             applied = true;
           }
         });
@@ -947,8 +952,12 @@ function cmHandleSettingsPage() {
     var hasAny = false;
     ALL_KEYS.forEach(function (k) {
       if (k in inc) {
-        clean[k] = (inc[k] === true || inc[k] === 1 || inc[k] === "1" || inc[k] === "true") ? 1 : 0;
-        hasAny = true;
+        if (k === "SignTime") {
+          if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(inc[k]))) { clean[k] = String(inc[k]); hasAny = true; }
+        } else {
+          clean[k] = (inc[k] === true || inc[k] === 1 || inc[k] === "1" || inc[k] === "true") ? 1 : 0;
+          hasAny = true;
+        }
       }
     });
     if (!hasAny) return cmReply(400, "application/json; charset=utf-8", '{"ok":false,"err":"未收到参数"}');
@@ -961,7 +970,7 @@ function cmHandleSettingsPage() {
     try {
       var rawCheck = cmStoreRead(CM_SETTINGS_KEY);
       var check = typeof rawCheck === "string" ? JSON.parse(rawCheck || "null") : (rawCheck && typeof rawCheck === "object" ? rawCheck : null);
-      ok = !!check && ALL_KEYS.every(function (k) { return !(k in clean) || Number(check[k]) === clean[k]; });
+      ok = !!check && ALL_KEYS.every(function (k) { return !(k in clean) || (k === "SignTime" ? String(check[k]) === clean[k] : Number(check[k]) === clean[k]); });
       if (!ok) err = wrote ? "回读校验失败" : "存储写入返回false";
     } catch (e) {
       ok = false;
@@ -981,7 +990,7 @@ function cmHandleSettingsPage() {
   }
 
   var cur = {};
-  ALL_KEYS.forEach(function (k) { cur[k] = CM_CFG[k] ? 1 : 0; });
+  ALL_KEYS.forEach(function (k) { cur[k] = k === "SignTime" ? String(CM_CFG[k] || "10:00") : (CM_CFG[k] ? 1 : 0); });
   var accounts = cmReadSignSummary();
   var data = JSON.stringify({ groups: GROUPS, cur: cur, accounts: accounts }).replace(/</g, "\\u003c");
   var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>净化设置</title><style>' +
@@ -991,6 +1000,7 @@ function cmHandleSettingsPage() {
     '.sec{font-size:13px;color:var(--sub);margin:16px 4px 6px}.card{background:var(--card);border-radius:12px;overflow:hidden}' +
     '.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}' +
     '.val{font-size:13px;color:var(--sub);flex:none}' +
+    '.time{font:16px -apple-system,sans-serif;color:var(--fg);background:var(--bg);border:0;border-radius:8px;padding:6px 10px}' +
     '.sw{position:relative;width:51px;height:31px;flex:none}.sw input{display:none}' +
     '.sw i{position:absolute;inset:0;border-radius:31px;background:var(--line);transition:background .15s}.sw i:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .15s}' +
     '.sw input:checked+i{background:#34c759}.sw input:checked+i:after{transform:translateX(20px)}' +
@@ -1004,7 +1014,7 @@ function cmHandleSettingsPage() {
     'var app=document.getElementById("app");' +
     'function renderGroups(){D.groups.forEach(function(g,gi){var h=document.createElement("div");h.className="sec";h.textContent=g.title;app.appendChild(h);var c=document.createElement("div");c.className="card";' +
     'g.items.forEach(function(it){KEYS.push(it.k);V[it.k]=D.cur[it.k]?1:0;var r=document.createElement("div");r.className="row";var t=document.createElement("div");t.textContent=it.n;r.appendChild(t);' +
-    'var l=document.createElement("label");l.className="sw";var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!V[it.k];CBS[it.k]=cb;cb.onchange=function(){V[it.k]=cb.checked?1:0};l.appendChild(cb);l.appendChild(document.createElement("i"));r.appendChild(l);c.appendChild(r)});app.appendChild(c);' +
+    'var l=document.createElement("label");l.className="sw";var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!V[it.k];CBS[it.k]=cb;cb.onchange=function(){V[it.k]=cb.checked?1:0};l.appendChild(cb);l.appendChild(document.createElement("i"));r.appendChild(l);c.appendChild(r);if(it.k==="SignCapture"){var tr=document.createElement("div");tr.className="row";var tt=document.createElement("div");tt.textContent="每日签到时间";tr.appendChild(tt);var ti=document.createElement("input");ti.type="time";ti.className="time";ti.value=D.cur.SignTime||"10:00";ti.onchange=function(){V.SignTime=ti.value};V.SignTime=ti.value;window.__signTimeInput=ti;tr.appendChild(ti);c.appendChild(tr)}});app.appendChild(c);' +
     'if(gi===0){var ah=document.createElement("div");ah.className="sec";ah.textContent="已保存签到账号（共 "+D.accounts.length+" 个）";app.appendChild(ah);var ac=document.createElement("div");ac.className="card";ac.id="accCard";' +
     'if(!D.accounts.length){var er=document.createElement("div");er.className="row";var et=document.createElement("div");et.textContent="暂无已保存账号";er.appendChild(et);ac.appendChild(er)}' +
     'else{D.accounts.forEach(function(a){var ar=document.createElement("div");ar.className="row";var l=document.createElement("div");l.textContent=a.label;var rv=document.createElement("div");rv.className="val";rv.textContent=a.status;ar.appendChild(l);ar.appendChild(rv);ac.appendChild(ar)});' +
@@ -1012,7 +1022,7 @@ function cmHandleSettingsPage() {
     'fetch("/cmccpure/clear_sign?_t="+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){toast("已清空签到账号");setTimeout(function(){location.replace("/cmccpure/settings?_t="+Date.now())},700)}else{toast("清空失败")}}).catch(function(){toast("清空失败")})};ac.appendChild(clr)}app.appendChild(ac)}})}' +
     'renderGroups();' +
     'function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2200)}' +
-    'document.getElementById("save").onclick=function(){KEYS.forEach(function(k){if(CBS[k])V[k]=CBS[k].checked?1:0});var qs=KEYS.map(function(k){return encodeURIComponent(k)+"="+(V[k]?1:0)}).join("&")+"&_t="+Date.now();' +
+    'document.getElementById("save").onclick=function(){KEYS.forEach(function(k){if(CBS[k])V[k]=CBS[k].checked?1:0});if(window.__signTimeInput&&window.__signTimeInput.value)V.SignTime=window.__signTimeInput.value;var qs=KEYS.map(function(k){return encodeURIComponent(k)+"="+(V[k]?1:0)}).join("&")+"&_t="+Date.now();' +
     'fetch("/cmccpure/save?"+qs,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(V)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){toast("已保存，划掉重开中国移动生效")}else{toast("保存失败"+(j&&j.err?"："+j.err:""))}}).catch(function(){toast("保存失败：请检查 Surge MITM 与脚本")})};' +
     'var armed=0;document.getElementById("reset").onclick=function(){var b=this;if(!armed){armed=1;b.textContent="再点一次确认";setTimeout(function(){armed=0;b.textContent="恢复默认"},2500);return}' +
     'fetch("/cmccpure/reset?_t="+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){toast("已恢复默认，重开生效");setTimeout(function(){location.replace("/cmccpure/settings?_t="+Date.now())},700)}else{toast("恢复默认失败")}}).catch(function(){toast("恢复默认失败")})};' +

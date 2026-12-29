@@ -1086,6 +1086,24 @@ function cmccSignEnabled() {
     return true;
 }
 
+function cmccSignTimeDue() {
+    // Cron wakes every 5 minutes; run only in the 5-minute window starting
+    // at the time saved in 净化设置 (default 10:00), once per day.
+    var shared = cmccReadSharedSettings();
+    var target = shared && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(shared.SignTime || "")) ? String(shared.SignTime) : "10:00";
+    var now = new Date();
+    var cur = now.getHours() * 60 + now.getMinutes();
+    var parts = target.split(":");
+    var want = Number(parts[0]) * 60 + Number(parts[1]);
+    if (cur < want || cur >= want + 5) return false;
+    var today = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
+    try {
+        if ($prefs.valueForKey("CMCC_SIGN_LAST_DATE") === today) return false;
+        $prefs.setValueForKey(today, "CMCC_SIGN_LAST_DATE");
+    } catch (e) {}
+    return true;
+}
+
 function cmccCaptureEnabled() {
     var shared = cmccReadSharedSettings();
     if (shared && "SignCapture" in shared) {
@@ -1128,6 +1146,8 @@ function cmccRewrite() {
 if (typeof $request === "undefined" && typeof $response === "undefined") {
     if (!cmccSignEnabled()) {
         cmccLog("已在「净化设置」中关闭每日签到，本次跳过");
+        $done();
+    } else if (!cmccSignTimeDue()) {
         $done();
     } else {
         cmccTask().catch(function (err) {
