@@ -1109,8 +1109,32 @@ function cmccSignTimeDue() {
     return true;
 }
 
+function cmccHasReadyCk() {
+    try {
+        var db = cmccLoadDb();
+        var keys = Object.keys(db.accounts || {});
+        for (var i = 0; i < keys.length; i++) {
+            var st = db.accounts[keys[i]] || {};
+            if ((st.tpl || st.appToken) && (st.jwt || st.h5Token || st.h5Cookie)) return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
 function cmccCaptureEnabled() {
     var shared = cmccReadSharedSettings();
+    // CK already stored and ready: turn capture off in settings (once).
+    // Re-enabling it manually afterwards is respected for adding accounts.
+    try {
+        if (cmccHasReadyCk() && $prefs.valueForKey("CMCC_CAPTURE_AUTO_OFF") !== "1") {
+            $prefs.setValueForKey("1", "CMCC_CAPTURE_AUTO_OFF");
+            var next = shared && typeof shared === "object" ? shared : {};
+            next.SignCapture = 0;
+            $prefs.setValueForKey(JSON.stringify(next), "CMCC_PURE_SETTINGS");
+            cmccLog("已存有可用 CK，自动关闭抓包");
+            return false;
+        }
+    } catch (e) {}
     if (shared && "SignCapture" in shared) {
         var sv = shared.SignCapture;
         return sv === true || sv === 1 || sv === "1" || sv === "true";
